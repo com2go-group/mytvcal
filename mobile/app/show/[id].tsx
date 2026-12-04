@@ -7,6 +7,7 @@ import { useFollow, useShow } from '../../src/api/hooks';
 import type { CalendarMode, Episode, FollowSettings, NotifyMode } from '../../src/api/types';
 import { Button, Chip, Loading, Message } from '../../src/components/ui';
 import { addEpisodeToCalendar } from '../../src/lib/calendar';
+import { ensureNotificationPermission } from '../../src/lib/notify';
 import { countdown, whenLabel } from '../../src/lib/when';
 import { colors, fonts, radius } from '../../src/theme';
 
@@ -92,7 +93,14 @@ export default function ShowScreen() {
           {following ? (
             <Button label="Following ✓  (tap to unfollow)" kind="secondary" busy={remove.isPending} onPress={() => remove.mutate()} />
           ) : (
-            <Button label="Follow this show" busy={save.isPending} onPress={() => save.mutate(settings)} />
+            <Button
+              label="Follow this show"
+              busy={save.isPending}
+              onPress={() => {
+                if (settings.notify !== 'off') void ensureNotificationPermission();
+                save.mutate(settings);
+              }}
+            />
           )}
 
           <View style={s.card}>

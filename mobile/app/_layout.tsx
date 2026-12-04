@@ -9,7 +9,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { syncTimeZone } from '../src/api/client';
+import { useReminders } from '../src/lib/useReminders';
 import { colors } from '../src/theme';
+
+function Reminders() {
+  useReminders();
+  return null;
+}
 
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1 } } }));
@@ -26,6 +32,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
         <StatusBar style="light" />
+        <Reminders />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="show/[id]" options={{ presentation: 'card' }} />
