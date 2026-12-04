@@ -42,3 +42,13 @@ export async function applySchedule(planned: PlannedNotification[]): Promise<voi
   }
   lastSignature = signature;
 }
+
+/** Schedules a reminder one minute from now so the user can check that alerts reach their phone. */
+export async function scheduleTestReminder(showTitle: string, showId: number): Promise<boolean> {
+  if (!(await ensureNotificationPermission())) return false;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: `${showTitle} · test reminder`, body: 'This is how your episode reminders will look.', data: { showId } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 60_000), channelId: 'episodes' },
+  });
+  return true;
+}

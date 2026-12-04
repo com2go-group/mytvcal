@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFollow, useShow } from '../../src/api/hooks';
 import type { CalendarMode, Episode, FollowSettings, NotifyMode } from '../../src/api/types';
 import { Button, Chip, Loading, Message } from '../../src/components/ui';
 import { addEpisodeToCalendar } from '../../src/lib/calendar';
-import { ensureNotificationPermission } from '../../src/lib/notify';
+import { ensureNotificationPermission, scheduleTestReminder } from '../../src/lib/notify';
 import { countdown, whenLabel } from '../../src/lib/when';
 import { colors, fonts, radius } from '../../src/theme';
 
@@ -139,6 +139,17 @@ export default function ShowScreen() {
               void Share.share({ message, ...(show.imdbUrl ? { url: show.imdbUrl } : {}) }).catch(() => undefined);
             }}
           />
+
+          <Pressable
+            accessibilityRole="button"
+            style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
+            onPress={async () => {
+              const ok = await scheduleTestReminder(show.title, show.id).catch(() => false);
+              Alert.alert(ok ? 'Test reminder scheduled' : 'Notifications are off', ok ? 'Lock your phone: it arrives in about a minute.' : 'Allow notifications for this app in Settings.');
+            }}
+          >
+            <Text style={s.hint}>Send me a test reminder</Text>
+          </Pressable>
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {show.imdbUrl ? <Button style={{ flex: 1 }} kind="secondary" label="IMDb" onPress={() => void Linking.openURL(show.imdbUrl!)} /> : null}
