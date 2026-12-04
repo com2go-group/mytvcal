@@ -11,6 +11,17 @@ export async function buildApp(opts: { pool: Pool; config: Config; logger?: bool
   const { pool, config } = opts;
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: true, bodyLimit: 64 * 1024 });
 
+  // Accept an empty body with a JSON content type (DELETE/PUT sent by some clients) instead of rejecting it.
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    if (!body) return done(null, undefined);
+    try {
+      done(null, JSON.parse(body as string));
+    } catch {
+      done(Object.assign(new Error('Invalid JSON'), { statusCode: 400 }), undefined);
+    }
+  });
+
   const origins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   await app.register(cors, { origin: origins.length ? origins : false });
 

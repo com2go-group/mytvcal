@@ -103,6 +103,10 @@ export default function ShowScreen() {
             />
           )}
 
+          {save.isError || remove.isError ? (
+            <Text style={s.error}>Couldn't save that change. Check your connection and try again.</Text>
+          ) : null}
+
           <View style={s.card}>
             <Text style={s.cardLabel}>Remind me</Text>
             <View style={s.wrap}>{NOTIFY.map((o) => <Chip key={o.v} label={o.label} active={settings.notify === o.v} onPress={() => update({ notify: o.v })} />)}</View>
@@ -151,6 +155,7 @@ const s = StyleSheet.create({
   cardLabel: { fontFamily: fonts.heading, fontSize: 13, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
   sub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted, marginTop: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.danger },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   epRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   epTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text },

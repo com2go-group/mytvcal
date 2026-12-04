@@ -48,7 +48,7 @@ async function raw(path: string, init: RequestInit & { token?: string } = {}) {
   const res = await fetch(`${API_URL}${path}`, {
     ...rest,
     headers: {
-      'content-type': 'application/json',
+      ...(rest.body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(rest.headers as Record<string, string> | undefined),
     },

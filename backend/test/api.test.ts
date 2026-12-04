@@ -111,7 +111,10 @@ describe.skipIf(!url)('API', () => {
 
     expect((await app.inject({ method: 'PATCH', url: '/v1/me', headers: auth, payload: { timezone: 'Asia/Tokyo', pushToken: 'abc' } })).statusCode).toBe(200);
     expect((await app.inject({ url: '/v1/me', headers: auth })).json().timezone).toBe('Asia/Tokyo');
-    expect((await app.inject({ method: 'DELETE', url: `/v1/me/follows/${showA}`, headers: auth })).statusCode).toBe(204);
+    // Some clients label an empty DELETE as JSON; that must still work.
+    const del = await app.inject({ method: 'DELETE', url: `/v1/me/follows/${showA}`, headers: { ...auth, 'content-type': 'application/json' } });
+    expect(del.statusCode).toBe(204);
+    expect((await app.inject({ method: 'POST', url: '/v1/devices', headers: { 'content-type': 'application/json' }, payload: '{bad' })).statusCode).toBe(400);
     expect((await app.inject({ url: '/v1/me/follows', headers: auth })).json().items).toHaveLength(0);
     void showB;
   });
