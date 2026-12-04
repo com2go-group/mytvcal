@@ -106,7 +106,7 @@ export function Message({ title, body, action }: { title: string; body?: string;
 export const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
   h1: { fontFamily: fonts.heading, fontSize: 28, color: colors.text, letterSpacing: -0.5 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.surface, marginRight: 8, minHeight: 36, justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: colors.surface2, marginRight: 8, minHeight: 36, justifyContent: 'center' },
   chipActive: { backgroundColor: colors.primary },
   chipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.muted },
   chipTextActive: { color: '#fff' },

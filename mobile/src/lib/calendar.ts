@@ -1,5 +1,5 @@
 import * as Calendar from 'expo-calendar/legacy';
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import type { Episode } from '../api/types';
 import { episodeDate } from './when';
 
@@ -11,7 +11,10 @@ export async function addEpisodeToCalendar(showTitle: string, ep: Episode, leadM
   }
   const perm = await Calendar.requestCalendarPermissionsAsync();
   if (perm.status !== 'granted') {
-    Alert.alert('Calendar access needed', 'Allow calendar access in Settings to add episodes.');
+    Alert.alert('Calendar access needed', 'Allow calendar access in Settings to add episodes.', [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+    ]);
     return;
   }
   let calendarId: string;
