@@ -8,11 +8,19 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0D1020",
-    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#0D1020" },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D1020"
+    },
     "ios": {
       "bundleIdentifier": "app.mytvcal.mobile",
       "supportsTablet": false,
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCalendarsUsageDescription": "myTVcal adds the episodes you choose to your calendar.",
+        "NSCalendarsFullAccessUsageDescription": "myTVcal adds the episodes you choose to your calendar."
+      }
     },
     "android": {
       "package": "app.mytvcal.mobile",
@@ -24,13 +32,28 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "favicon": "./assets/favicon.png", "bundler": "metro" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-calendar", { "calendarPermission": "myTVcal adds the episodes you choose to your calendar." }],
-      ["expo-notifications", { "color": "#6C5CE7" }]
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "myTVcal adds the episodes you choose to your calendar."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6C5CE7"
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
