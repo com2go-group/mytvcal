@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFollow, useShow } from '../../src/api/hooks';
 import type { CalendarMode, Episode, FollowSettings, NotifyMode } from '../../src/api/types';
 import { Button, Chip, Loading, Message } from '../../src/components/ui';
+import { addEpisodeToCalendar } from '../../src/lib/calendar';
 import { countdown, whenLabel } from '../../src/lib/when';
 import { colors, fonts, radius } from '../../src/theme';
 
@@ -78,6 +79,11 @@ export default function ShowScreen() {
             <View style={s.card}>
               <Text style={s.cardLabel}>Next episode</Text>
               <EpisodeLine ep={show.next} strong />
+              <Button
+                kind="secondary"
+                label="Add to my calendar"
+                onPress={() => void addEpisodeToCalendar(show.title, show.next!, settings.leadMinutes).catch(() => undefined)}
+              />
             </View>
           ) : (
             <View style={s.card}><Text style={s.meta}>No upcoming episodes announced yet.</Text></View>

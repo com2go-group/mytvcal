@@ -23,7 +23,7 @@ export function episodeDate(e: Pick<Episode, 'airsAt' | 'airdate'>): Date {
 }
 
 export function timeLabel(e: Pick<Episode, 'airsAt' | 'timeKnown'>): string {
-  return e.timeKnown && e.airsAt ? new Date(e.airsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : 'Time TBA';
+  return e.timeKnown && e.airsAt ? new Date(e.airsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : 'Date only';
 }
 
 export function whenLabel(e: Pick<Episode, 'airsAt' | 'airdate' | 'timeKnown'>): string {
