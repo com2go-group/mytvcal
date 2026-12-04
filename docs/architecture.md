@@ -18,3 +18,6 @@ TVmaze (times, genres,   ─┘ nightly 02:30 UTC (syncEpisodes)      └─ loc
 `GET /health` · `GET /v1/shows?q&genre&country&sort=popular|recent&limit&offset` · `GET /v1/shows/:id` · `GET /v1/genres` · `GET /v1/countries` ·
 `POST /v1/devices` · `GET|PATCH /v1/me` · `GET /v1/me/follows` · `PUT|DELETE /v1/me/follows/:showId` · `GET /v1/me/upcoming?days&pastDays` · `GET /calendar/:token.ics`
 (authenticated routes: `Authorization: Bearer <token>`).
+
+## Admin
+`/admin` is a small private page (enabled only when `ADMIN_TOKEN` is set, 32+ characters) to attach links to shows (official site, licensed streaming page). Links appear in `GET /v1/shows/:id` as `links` and in the app's show page. Use official or licensed links only.

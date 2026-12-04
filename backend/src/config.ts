@@ -12,6 +12,8 @@ const schema = z.object({
   /** Public address of the API, used to build the personal calendar-feed URL. */
   PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
   CORS_ORIGINS: z.string().default(''),
+  /** Secret for the /admin pages. Unset = admin disabled. Use a long random value (32+ characters). */
+  ADMIN_TOKEN: z.string().min(32, 'ADMIN_TOKEN must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
 
   TVMAZE_BASE_URL: z.url().default('https://api.tvmaze.com'),
   EPGUIDES_MENU_URL: z.url().default('https://epguides.com/menu/current.shtml'),

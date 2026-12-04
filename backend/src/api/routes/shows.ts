@@ -83,8 +83,16 @@ export function registerShowRoutes(app: FastifyInstance, pool: Pool): void {
         ).rows[0]
       : undefined;
 
+    const links = (
+      await pool.query<{ id: number; kind: string; label: string; url: string }>(
+        `SELECT id, kind, label, url FROM show_links WHERE show_id = $1 ORDER BY id`,
+        [id],
+      )
+    ).rows.map(({ kind, label, url }) => ({ kind, label, url }));
+
     return {
       ...showDto(show),
+      links,
       summary: show.summary,
       next: upcoming[0] ?? null,
       upcoming: upcoming.slice(1),

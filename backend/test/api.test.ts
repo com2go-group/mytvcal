@@ -8,6 +8,7 @@ import { replaceEpisodes, upsertShow } from '../src/db/repo.js';
 import type { EpisodeInput, ShowInput } from '../src/sources/tvmaze.js';
 
 const url = process.env.TEST_DATABASE_URL;
+const ADMIN = 'x'.repeat(40);
 
 const show = (o: Partial<ShowInput> & { tvmazeId: number; title: string }): ShowInput => ({
   status: 'Running', genres: [], countryCode: null, countryName: null, timezone: null, network: null, language: 'English',
@@ -30,7 +31,7 @@ describe.skipIf(!url)('API', () => {
     pool = createPool(url!);
     await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
     await migrate(pool);
-    app = await buildApp({ pool, config: loadConfig({ DATABASE_URL: url!, PUBLIC_BASE_URL: 'https://api.test' }) });
+    app = await buildApp({ pool, config: loadConfig({ DATABASE_URL: url!, PUBLIC_BASE_URL: 'https://api.test', ADMIN_TOKEN: ADMIN }) });
     showA = await upsertShow(pool, show({ tvmazeId: 1, title: 'Alpha Drama', genres: ['Drama', 'Crime'], countryCode: 'US', countryName: 'United States', weight: 95, imdbId: 'tt0000001', network: 'HBO' }), { tracked: true });
     showB = await upsertShow(pool, show({ tvmazeId: 2, title: 'Beta Comedy', genres: ['Comedy'], countryCode: 'GB', countryName: 'United Kingdom', weight: 50, premiered: '2026-01-01' }), { tracked: true });
     await upsertShow(pool, show({ tvmazeId: 3, title: 'Hidden', weight: 99 }), { tracked: false });
@@ -111,8 +112,31 @@ describe.skipIf(!url)('API', () => {
 
     expect((await app.inject({ method: 'PATCH', url: '/v1/me', headers: auth, payload: { timezone: 'Asia/Tokyo', pushToken: 'abc' } })).statusCode).toBe(200);
     expect((await app.inject({ url: '/v1/me', headers: auth })).json().timezone).toBe('Asia/Tokyo');
-    expect((await app.inject({ method: 'DELETE', url: `/v1/me/follows/${showA}`, headers: auth })).statusCode).toBe(204);
+    // Some clients label an empty DELETE as JSON; that must still work.
+    const del = await app.inject({ method: 'DELETE', url: `/v1/me/follows/${showA}`, headers: { ...auth, 'content-type': 'application/json' } });
+    expect(del.statusCode).toBe(204);
+    expect((await app.inject({ method: 'POST', url: '/v1/devices', headers: { 'content-type': 'application/json' }, payload: '{bad' })).statusCode).toBe(400);
     expect((await app.inject({ url: '/v1/me/follows', headers: auth })).json().items).toHaveLength(0);
     void showB;
+  });
+
+  it('admin: token-protected link manager, links appear on the show', async () => {
+    const h = { authorization: `Bearer ${ADMIN}` };
+    expect((await app.inject('/admin')).statusCode).toBe(200);
+    expect((await app.inject({ url: '/admin/api/shows' })).statusCode).toBe(401);
+    expect((await app.inject({ url: '/admin/api/shows', headers: { authorization: 'Bearer wrong' } })).statusCode).toBe(401);
+    const list = (await app.inject({ url: '/admin/api/shows?q=alpha', headers: h })).json();
+    expect(list.items[0].title).toBe('Alpha Drama');
+
+    const bad = await app.inject({ method: 'POST', url: `/admin/api/shows/${showA}/links`, headers: h, payload: { label: 'x', url: 'javascript:alert(1)' } });
+    expect(bad.statusCode).toBe(400);
+    const ok = await app.inject({ method: 'POST', url: `/admin/api/shows/${showA}/links`, headers: h, payload: { kind: 'official', label: 'Official site', url: 'https://example.com/alpha' } });
+    expect(ok.statusCode).toBe(201);
+
+    const detail = (await app.inject(`/v1/shows/${showA}`)).json();
+    expect(detail.links).toEqual([{ kind: 'official', label: 'Official site', url: 'https://example.com/alpha' }]);
+
+    expect((await app.inject({ method: 'DELETE', url: `/admin/api/links/${ok.json().id}`, headers: h })).statusCode).toBe(204);
+    expect((await app.inject(`/v1/shows/${showA}`)).json().links).toEqual([]);
   });
 });
