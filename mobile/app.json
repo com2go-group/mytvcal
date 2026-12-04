@@ -8,11 +8,19 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0D1020",
-    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#0D1020" },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D1020"
+    },
     "ios": {
       "bundleIdentifier": "app.mytvcal.mobile",
       "supportsTablet": false,
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCalendarsUsageDescription": "myTVcal adds the episodes you choose to your calendar.",
+        "NSCalendarsFullAccessUsageDescription": "myTVcal adds the episodes you choose to your calendar."
+      }
     },
     "android": {
       "package": "app.mytvcal.mobile",
@@ -24,13 +32,55 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "favicon": "./assets/favicon.png", "bundler": "metro" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-calendar", { "calendarPermission": "myTVcal adds the episodes you choose to your calendar." }],
-      ["expo-notifications", { "color": "#6C5CE7" }]
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "myTVcal adds the episodes you choose to your calendar."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6C5CE7"
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-2510302702058368~1791201499",
+          "iosAppId": "ca-app-pub-2510302702058368~5399661051",
+          "userTrackingUsageDescription": "This lets us show you ads that are more relevant to you. You can say no and still use every feature.",
+          "delayAppMeasurementInit": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "com2go-ltd",
+    "extra": {
+      "eas": {
+        "projectId": "2422b49b-8f88-4ba0-aa65-aca9b3bf3534"
+      }
+    }
+  },
+  "react-native-google-mobile-ads": {
+    "android_app_id": "ca-app-pub-2510302702058368~1791201499",
+    "ios_app_id": "ca-app-pub-2510302702058368~5399661051"
   }
 }

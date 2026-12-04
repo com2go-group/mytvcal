@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFollows } from '../../src/api/hooks';
 import { ShowCard } from '../../src/components/ShowCard';
 import { Button, Header, Loading, Message } from '../../src/components/ui';
+import { AdBanner } from '../../src/components/AdBanner';
 import { countdown } from '../../src/lib/when';
 import { colors } from '../../src/theme';
 
@@ -27,6 +28,7 @@ export default function MyShows() {
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.primaryLight} />}
         />
       )}
+      <AdBanner />
     </SafeAreaView>
   );
 }
