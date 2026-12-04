@@ -72,12 +72,8 @@
     "experiments": {
       "typedRoutes": true
     },
-    "owner": "com2go-ltd",
-    "extra": {
-      "eas": {
-        "projectId": "2422b49b-8f88-4ba0-aa65-aca9b3bf3534"
-      }
-    }
+    "owner": "dietbuddy",
+    "extra": {}
   },
   "react-native-google-mobile-ads": {
     "android_app_id": "ca-app-pub-2510302702058368~1791201499",
