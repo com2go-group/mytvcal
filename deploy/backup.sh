@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly: pg_dump -> gzip -> Google Cloud Storage. Cron: 15 3 * * * /home/mytvcal/mytvcal/backup.sh
+# Nightly: pg_dump -> gzip -> Google Cloud Storage. Cron: 15 3 * * * /home/mytvcal/mytvcal/deploy/backup.sh
 set -euo pipefail
 cd /home/mytvcal/mytvcal
 BUCKET="${BACKUP_BUCKET:?set BACKUP_BUCKET, e.g. gs://mytvcal-backups}"

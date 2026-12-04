@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Runs on the server in /home/mytvcal/mytvcal. Pulls the new image, restarts api+worker, rolls back if /health fails.
+# Runs on the server as the cPanel user. Pulls main, rebuilds, checks /health, rolls back if it fails.
 set -euo pipefail
-: "${API_IMAGE:?}"
-COMPOSE="$(command -v podman >/dev/null && echo 'podman compose' || echo 'docker compose')"
-[ -n "${GHCR_TOKEN:-}" ] && echo "$GHCR_TOKEN" | ${COMPOSE%% *} login ghcr.io -u "$GHCR_USER" --password-stdin
-PREV="$(cat .current_image 2>/dev/null || true)"
-export API_IMAGE
-$COMPOSE pull api worker
-$COMPOSE up -d
-for i in $(seq 1 30); do
-  if curl -fsS http://127.0.0.1:3000/health >/dev/null; then echo "$API_IMAGE" > .current_image; echo "Deployed $API_IMAGE"; exit 0; fi
-  sleep 2
-done
-echo "Health check failed" >&2
-if [ -n "$PREV" ]; then API_IMAGE="$PREV" $COMPOSE up -d && echo "Rolled back to $PREV" >&2; fi
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+cd "$HOME/mytvcal"
+BRANCH="${1:-main}"
+PREV="$(git rev-parse HEAD)"
+git fetch -q origin "$BRANCH"
+git reset -q --hard "origin/$BRANCH"
+NEW="$(git rev-parse --short HEAD)"
+
+up() { podman-compose up -d --build --force-recreate >/dev/null 2>&1; }
+healthy() { for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+
+up
+if healthy; then echo "Deployed $NEW"; podman image prune -f >/dev/null 2>&1 || true; exit 0; fi
+
+echo "Health check failed for $NEW, rolling back to ${PREV:0:7}" >&2
+git reset -q --hard "$PREV"
+up
+healthy && echo "Rolled back" >&2
 exit 1
