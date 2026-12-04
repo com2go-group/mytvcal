@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs on the server in /opt/mytvcal. Pulls the new image, restarts api+worker, rolls back if /health fails.
+# Runs on the server in /home/mytvcal/mytvcal. Pulls the new image, restarts api+worker, rolls back if /health fails.
 set -euo pipefail
 : "${API_IMAGE:?}"
 COMPOSE="$(command -v podman >/dev/null && echo 'podman compose' || echo 'docker compose')"

@@ -32,7 +32,18 @@ function decodeEntities(s: string): string {
     .replace(/&nbsp;/g, ' ');
 }
 
+/** Real epguides layout (verified on the live page): <li><b><a href="../Slug/">Title</a></b> ... </li>. */
+const LIST_ITEM = /<li\b[^>]*>\s*<b>\s*(<a\b[^>]*?\bhref\s*=\s*["'][^"']+["'][^>]*>[\s\S]*?<\/a>)/gi;
+const STRICT_MIN = 10;
+
 export function parseMenu(html: string, baseUrl: string): EpguidesEntry[] {
+  const strictHtml = [...html.matchAll(LIST_ITEM)].map((m) => m[1]).join('\n');
+  const strict = parseAnchors(strictHtml, baseUrl);
+  // If the layout ever changes, fall back to every anchor on the page (the minimum-shows guard still protects us).
+  return strict.length >= STRICT_MIN ? strict : parseAnchors(html, baseUrl);
+}
+
+function parseAnchors(html: string, baseUrl: string): EpguidesEntry[] {
   const base = new URL(baseUrl);
   const anchor = /<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   const found = new Map<string, EpguidesEntry>();

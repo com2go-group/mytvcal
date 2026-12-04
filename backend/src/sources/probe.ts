@@ -22,18 +22,23 @@ async function main(): Promise<void> {
   }
 
   const tv = new TvMazeClient({ baseUrl: cfg.TVMAZE_BASE_URL, userAgent: cfg.USER_AGENT });
-  const sample = entries[0]?.title ?? 'Severance';
-  const match = pickMatch(sample, await tv.searchShows(sample));
-  console.log(`tvmaze: "${sample}" -> ${match ? `${match.name} (id ${match.id})` : 'no confident match'}`);
-  if (match) {
+  const step = Math.max(1, Math.floor(entries.length / 8));
+  const samples = entries.filter((_, i) => i % step === 0).slice(0, 8);
+  let matched = 0;
+  for (const [i, entry] of samples.entries()) {
+    const match = pickMatch(entry.title, await tv.searchShows(entry.title));
+    console.log(`tvmaze: "${entry.title}" -> ${match ? `${match.name} (id ${match.id})` : 'no confident match'}`);
+    if (!match) continue;
+    matched++;
+    if (i > 2) continue; // full detail for the first few only
     const show = mapShow(match);
     const episodes = (await tv.getEpisodes(match.id)).map(mapEpisode).filter((e) => e !== null);
     const timed = episodes.filter((e) => e.airsAt).length;
     console.log(`  ${show.network ?? 'no network'} (${show.countryCode ?? '?'}, ${show.timezone ?? 'no zone'}), ${show.genres.join('/')}, weight ${show.weight}`);
     console.log(`  ${episodes.length} episodes, ${timed} with an exact air time`);
-  } else {
-    failed = true;
   }
+  console.log(`matched ${matched} of ${samples.length} sampled shows`);
+  if (matched < samples.length / 2) failed = true;
   process.exitCode = failed ? 1 : 0;
 }
 

@@ -49,6 +49,16 @@ describe('epguides', () => {
   });
 });
 
+describe('epguides strict layout', () => {
+  it('ignores header links when list items are present', () => {
+    const items = Array.from({ length: 12 }, (_, i) => `<li><b><a href="../Show${i}/">Show ${i}</a></b><span>&nbsp;(HBO)</span></li>`).join('');
+    const html = `<p><a href="../grid/">epguides.com/grid</a> <a href="../fallgrid/">epguides.com/fallgrid</a></p><ul>${items}${items}</ul>`;
+    const out = parseMenu(html, 'https://epguides.com/menu/current.shtml');
+    expect(out).toHaveLength(12);
+    expect(out[0]).toEqual({ slug: 'Show0', title: 'Show 0' });
+  });
+});
+
 describe('match', () => {
   it('normalises and scores', () => {
     expect(normalizeTitle('The Office (US)')).toBe('the office');
