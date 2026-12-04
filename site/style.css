@@ -21,7 +21,7 @@ nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-weight:600;f
 .badge{display:inline-flex;flex-direction:column;background:var(--surface);border:1px solid var(--surface2);border-radius:14px;padding:10px 20px;text-decoration:none;color:var(--text);min-width:170px}
 .badge small{color:var(--muted);font-size:12px}.badge strong{font-family:"Space Grotesk";font-size:18px}
 .shots{display:flex;gap:14px;justify-content:center;align-items:flex-start}
-.shots img{width:31%;border-radius:22px;border:1px solid var(--surface2);box-shadow:0 24px 60px rgba(0,0,0,.5);background:var(--surface)}
+.shots img{width:31%;height:auto;border-radius:22px;border:1px solid var(--surface2);box-shadow:0 24px 60px rgba(0,0,0,.5);background:var(--surface)}
 .shots img:nth-child(2){margin-top:34px}
 section{padding:64px 0}section h2{font-size:clamp(30px,4vw,42px);margin-bottom:12px}
 .sub{color:var(--muted);max-width:40em;margin:0 0 36px}
