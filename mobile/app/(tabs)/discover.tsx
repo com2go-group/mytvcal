@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCountries, useGenres, useShows } from '../../src/api/hooks';
 import type { ShowFilters } from '../../src/api/types';
+import { AdBanner } from '../../src/components/AdBanner';
 import { ShowCard } from '../../src/components/ShowCard';
 import { Button, Chip, Header, Loading, Message } from '../../src/components/ui';
 import { colors, fonts, radius } from '../../src/theme';
@@ -111,6 +112,7 @@ export default function Discover() {
           </SafeAreaView>
         </View>
       </Modal>
+      <AdBanner />
     </SafeAreaView>
   );
 }

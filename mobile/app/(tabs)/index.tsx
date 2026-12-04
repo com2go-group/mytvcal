@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useUpcoming } from '../../src/api/hooks';
 import type { UpcomingItem } from '../../src/api/types';
 import { Button, Header, Loading, LogoMark, Message, Poster } from '../../src/components/ui';
+import { AdBanner } from '../../src/components/AdBanner';
 import { countdown, dayLabel, episodeDate, timeLabel } from '../../src/lib/when';
 import { colors, fonts, radius } from '../../src/theme';
 
@@ -64,6 +65,7 @@ export default function Upcoming() {
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.primaryLight} />}
         />
       )}
+      <AdBanner />
     </SafeAreaView>
   );
 }
