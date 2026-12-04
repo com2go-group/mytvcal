@@ -23,6 +23,7 @@ services:
       DATABASE_URL: postgres://mytvcal:${POSTGRES_PASSWORD}@db:5432/mytvcal
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       EPGUIDES_MIN_SHOWS: ${EPGUIDES_MIN_SHOWS:-50}
     # Loopback only: the cPanel/Apache proxy (or a tunnel) is the public entry point.
     ports: ["127.0.0.1:3000:3000"]

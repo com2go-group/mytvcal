@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import type { Config } from '../config.js';
 import type { Pool } from '../db/pool.js';
+import { registerAdminRoutes } from './admin.js';
 import { registerCalendarRoutes } from './routes/calendar.js';
 import { registerMeRoutes } from './routes/me.js';
 import { registerShowRoutes } from './routes/shows.js';
@@ -50,5 +51,6 @@ export async function buildApp(opts: { pool: Pool; config: Config; logger?: bool
   registerShowRoutes(app, pool);
   registerMeRoutes(app, pool, config);
   registerCalendarRoutes(app, pool);
+  registerAdminRoutes(app, pool, config);
   return app;
 }

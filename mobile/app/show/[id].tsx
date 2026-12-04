@@ -76,6 +76,14 @@ export default function ShowScreen() {
         <View style={s.pad}>
           <View style={s.genres}>{show.genres.map((g) => <Text key={g} style={s.genre}>{g}</Text>)}</View>
 
+          {show.network ? (
+            <View style={s.card}>
+              <Text style={s.cardLabel}>Airs on</Text>
+              <Text style={s.airsOn}>{show.network}</Text>
+              {show.country?.name ? <Text style={s.meta}>{show.country.name}</Text> : null}
+            </View>
+          ) : null}
+
           {show.next ? (
             <View style={s.card}>
               <Text style={s.cardLabel}>Next episode</Text>
@@ -151,6 +159,18 @@ export default function ShowScreen() {
             <Text style={s.hint}>Send me a test reminder</Text>
           </Pressable>
 
+          {show.links.length ? (
+            <View style={s.card}>
+              <Text style={s.cardLabel}>Links</Text>
+              {show.links.map((l) => (
+                <Pressable key={l.url} accessibilityRole="link" accessibilityLabel={l.label} onPress={() => void Linking.openURL(l.url)} style={s.linkRow}>
+                  <Text style={s.linkText}>{l.label}</Text>
+                  <Text style={s.linkText}>↗</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {show.imdbUrl ? <Button style={{ flex: 1 }} kind="secondary" label="IMDb" onPress={() => void Linking.openURL(show.imdbUrl!)} /> : null}
             <Button style={{ flex: 1 }} kind="secondary" label="Trailer" onPress={() => void Linking.openURL(show.trailerUrl)} />
@@ -177,6 +197,9 @@ const s = StyleSheet.create({
   sub: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.muted, marginTop: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.danger },
+  airsOn: { fontFamily: fonts.heading, fontSize: 22, color: colors.text },
+  linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  linkText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.primaryLight },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   epRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   epTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text },

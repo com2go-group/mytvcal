@@ -37,8 +37,15 @@ export interface Show {
   trailerUrl: string;
 }
 
+export interface ShowLink {
+  kind: 'official' | 'watch' | 'other';
+  label: string;
+  url: string;
+}
+
 export interface ShowDetail extends Show {
   summary: string | null;
+  links: ShowLink[];
   next: Episode | null;
   upcoming: Episode[];
   following: FollowSettings | null;
