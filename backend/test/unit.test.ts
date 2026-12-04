@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { buildCalendar, escapeText, foldLine } from '../src/lib/ics.js';
+import { isValidTimeZone, localParts } from '../src/lib/time.js';
+import { parseMenu } from '../src/sources/epguides.js';
+import { normalizeTitle, similarity } from '../src/sources/match.js';
+import { mapEpisode, mapShow, tvmazeEpisodeSchema, tvmazeShowSchema } from '../src/sources/tvmaze.js';
+
+describe('ics', () => {
+  it('escapes and folds', () => {
+    expect(escapeText('a,b;c\nd')).toBe(String.raw`a\,b\;c\nd`);
+    const folded = foldLine('X:' + 'é'.repeat(100));
+    for (const l of folded.split('\r\n')) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
+    expect(folded.replace(/\r\n /g, '')).toBe('X:' + 'é'.repeat(100));
+  });
+  it('builds timed, all-day and alarm events', () => {
+    const out = buildCalendar({
+      name: 'T',
+      now: new Date('2026-01-01T00:00:00Z'),
+      events: [
+        { uid: 'a@x', summary: 'Show S01E01', start: new Date('2026-02-01T02:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'), alarmMinutesBefore: 30, durationMinutes: 60 },
+        { uid: 'b@x', summary: 'TBA', start: '2026-02-02', updatedAt: new Date('2026-01-01T00:00:00Z') },
+      ],
+    });
+    expect(out).toContain('DTSTART:20260201T020000Z');
+    expect(out).toContain('DTEND:20260201T030000Z');
+    expect(out).toContain('TRIGGER:-PT30M');
+    expect(out).toContain('DTSTART;VALUE=DATE:20260202');
+    expect(out).toContain('DTEND;VALUE=DATE:20260203');
+    expect(out.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});
+
+describe('time', () => {
+  it('converts to local', () => {
+    expect(isValidTimeZone('Europe/Paris')).toBe(true);
+    expect(isValidTimeZone('Mars/Base')).toBe(false);
+    expect(localParts(new Date('2026-02-01T02:00:00Z'), 'America/New_York')).toEqual({ date: '2026-01-31', time: '21:00' });
+  });
+});
+
+describe('epguides', () => {
+  it('parses show links only', () => {
+    const html = `<a href="/Severance/">Severance</a> <a href="https://epguides.com/menu/">Menu</a>
+      <a href="/Dark/">Dark &amp; Stormy</a> <a href="https://other.com/x/">x</a> <a href="/Severance/">dup</a> <a href="/a/b/">deep</a>`;
+    expect(parseMenu(html, 'https://epguides.com/menu/current.shtml')).toEqual([
+      { slug: 'Severance', title: 'Severance' },
+      { slug: 'Dark', title: 'Dark & Stormy' },
+    ]);
+  });
+});
+
+describe('match', () => {
+  it('normalises and scores', () => {
+    expect(normalizeTitle('The Office (US)')).toBe('the office');
+    expect(similarity('Severance', 'Severance')).toBe(1);
+    expect(similarity('Severance', 'Breaking Bad')).toBeLessThan(0.3);
+  });
+});
+
+describe('tvmaze mapping', () => {
+  it('maps a show', () => {
+    const s = mapShow(tvmazeShowSchema.parse({
+      id: 1, name: 'X', status: 'Running', genres: ['Drama'], premiered: '2020-01-02', weight: 97.4,
+      rating: { average: 8.1 }, externals: { imdb: 'tt1' }, summary: '<p>Hi &amp; bye</p>',
+      network: { name: 'HBO', country: { code: 'us', name: 'United States', timezone: 'America/New_York' } },
+    }));
+    expect(s).toMatchObject({ countryCode: 'US', timezone: 'America/New_York', weight: 97, imdbId: 'tt1', summary: 'Hi & bye' });
+  });
+  it('episodes: exact time only when airtime known', () => {
+    const base = { id: 5, name: 'E', season: 1, number: 2, airdate: '2026-03-01', runtime: 60 };
+    const timed = mapEpisode(tvmazeEpisodeSchema.parse({ ...base, airtime: '21:00', airstamp: '2026-03-02T02:00:00+00:00' }));
+    expect(timed?.airsAt?.toISOString()).toBe('2026-03-02T02:00:00.000Z');
+    const untimed = mapEpisode(tvmazeEpisodeSchema.parse({ ...base, airtime: '', airstamp: '2026-03-01T12:00:00+00:00' }));
+    expect(untimed?.airsAt).toBeNull();
+    expect(mapEpisode(tvmazeEpisodeSchema.parse({ ...base, airdate: null }))).toBeNull();
+  });
+});

@@ -1,0 +1,39 @@
+# Works with docker compose and podman compose.  Local dev:  cp .env.example .env && docker compose up --build
+services:
+  db:
+    image: docker.io/library/postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mytvcal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: mytvcal
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mytvcal"]
+      interval: 10s
+      retries: 10
+
+  api:
+    image: ${API_IMAGE:-mytvcal-backend:local}
+    build: { context: ., dockerfile: backend/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment: &env
+      DATABASE_URL: postgres://mytvcal:${POSTGRES_PASSWORD}@db:5432/mytvcal
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      EPGUIDES_MIN_SHOWS: ${EPGUIDES_MIN_SHOWS:-50}
+    # Loopback only: the cPanel/Apache proxy (or a tunnel) is the public entry point.
+    ports: ["127.0.0.1:3000:3000"]
+
+  worker:
+    image: ${API_IMAGE:-mytvcal-backend:local}
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment: *env
+    command: ["node", "dist/worker.js"]
+    healthcheck: { disable: true }
+
+volumes:
+  dbdata:

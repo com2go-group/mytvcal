@@ -1,0 +1,43 @@
+import cors from '@fastify/cors';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { ZodError } from 'zod';
+import type { Config } from '../config.js';
+import type { Pool } from '../db/pool.js';
+import { registerCalendarRoutes } from './routes/calendar.js';
+import { registerMeRoutes } from './routes/me.js';
+import { registerShowRoutes } from './routes/shows.js';
+
+export async function buildApp(opts: { pool: Pool; config: Config; logger?: boolean }): Promise<FastifyInstance> {
+  const { pool, config } = opts;
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: true, bodyLimit: 64 * 1024 });
+
+  const origins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  await app.register(cors, { origin: origins.length ? origins : false });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError) {
+      return reply.code(400).send({
+        error: 'bad_request',
+        message: 'Invalid request',
+        issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      });
+    }
+    const status = (err as { statusCode?: number }).statusCode ?? 500;
+    if (status >= 500) req.log.error(err);
+    return reply.code(status).send({ error: status >= 500 ? 'internal_error' : 'bad_request', message: status >= 500 ? 'Something went wrong' : (err as Error).message });
+  });
+
+  app.get('/health', async (_req, reply) => {
+    try {
+      await pool.query('SELECT 1');
+      return { ok: true };
+    } catch {
+      return reply.code(503).send({ ok: false });
+    }
+  });
+
+  registerShowRoutes(app, pool);
+  registerMeRoutes(app, pool, config);
+  registerCalendarRoutes(app, pool);
+  return app;
+}
