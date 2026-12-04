@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFollow, useShow } from '../../src/api/hooks';
 import type { CalendarMode, Episode, FollowSettings, NotifyMode } from '../../src/api/types';
@@ -129,6 +129,16 @@ export default function ShowScreen() {
           ) : null}
 
           {show.summary ? <Text style={s.summary}>{show.summary}</Text> : null}
+
+          <Button
+            kind="secondary"
+            label="Share this show"
+            onPress={() => {
+              const when = show.next ? `Next episode ${show.next.code}: ${whenLabel(show.next)}.` : '';
+              const message = [`${show.title}${show.premiered ? ` (${show.premiered.slice(0, 4)})` : ''} ${when}`.trim(), show.imdbUrl, 'Never miss an episode: myTVcal, https://mytvcal.app'].filter(Boolean).join('\n');
+              void Share.share({ message, ...(show.imdbUrl ? { url: show.imdbUrl } : {}) }).catch(() => undefined);
+            }}
+          />
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {show.imdbUrl ? <Button style={{ flex: 1 }} kind="secondary" label="IMDb" onPress={() => void Linking.openURL(show.imdbUrl!)} /> : null}
