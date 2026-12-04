@@ -3,7 +3,7 @@
   "build": {
     "development": { "developmentClient": true, "distribution": "internal", "ios": { "simulator": false } },
     "preview": { "distribution": "internal" },
-    "production": { "autoIncrement": true, "env": { "EXPO_PUBLIC_ADMOB_BANNER_IOS": "ca-app-pub-2510302702058368/8551391829" } }
+    "production": { "autoIncrement": true, "env": { "EXPO_PUBLIC_ADMOB_BANNER_IOS": "ca-app-pub-2510302702058368/8551391829", "EXPO_PUBLIC_ADMOB_BANNER_ANDROID": "ca-app-pub-2510302702058368/2529568093" } }
   },
   "submit": { "production": {} }
 }
