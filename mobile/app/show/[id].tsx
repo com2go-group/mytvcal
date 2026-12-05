@@ -3,11 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFollow, useShow } from '../../src/api/hooks';
+import { useFollow, useShow, useWatch } from '../../src/api/hooks';
 import type { CalendarMode, Episode, FollowSettings, NotifyMode } from '../../src/api/types';
 import { Button, Chip, Loading, Message } from '../../src/components/ui';
 import { addEpisodeToCalendar } from '../../src/lib/calendar';
 import { ensureNotificationPermission, scheduleTestReminder } from '../../src/lib/notify';
+import { usePrefs } from '../../src/lib/prefs';
 import { countdown, whenLabel } from '../../src/lib/when';
 import { colors, fonts, radius } from '../../src/theme';
 
@@ -41,11 +42,15 @@ export default function ShowScreen() {
   const showId = Number(id);
   const { data: show, isLoading, isError, refetch } = useShow(showId);
   const { save, remove } = useFollow(showId);
-  const [settings, setSettings] = useState<FollowSettings>({ notify: 'before', leadMinutes: 60, calendar: 'next' });
+  const watch = useWatch(showId);
+  const prefs = usePrefs();
+  const [settings, setSettings] = useState<FollowSettings>(prefs);
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     if (show?.following) setSettings(show.following);
-  }, [show?.following]);
+    else if (!touched) setSettings(prefs);
+  }, [show?.following, prefs, touched]);
 
   if (isLoading) return <Loading />;
   if (isError || !show) return <Message title="Couldn't load this show" action={<Button label="Try again" onPress={() => void refetch()} />} />;
@@ -53,6 +58,7 @@ export default function ShowScreen() {
   const following = !!show.following;
   const update = (patch: Partial<FollowSettings>) => {
     const next = { ...settings, ...patch };
+    setTouched(true);
     setSettings(next);
     if (following) save.mutate(next);
   };
@@ -129,6 +135,29 @@ export default function ShowScreen() {
             {!following ? <Text style={s.hint}>Choose your options, then follow the show to save them.</Text> : null}
           </View>
 
+          {watch.data?.enabled ? (
+            <View style={s.card}>
+              <Text style={s.cardLabel}>Where to watch ({watch.data.region})</Text>
+              {watch.data.providers.length ? (
+                <>
+                  <View style={s.providers}>
+                    {watch.data.providers.slice(0, 8).map((p) => (
+                      <View key={p.id} style={s.provider} accessible accessibilityLabel={`${p.name}, ${p.type === 'stream' ? 'streaming' : p.type === 'rent' ? 'rent' : 'buy'}`}>
+                        {p.logoUrl ? <Image source={{ uri: p.logoUrl }} style={s.logo} contentFit="cover" /> : <View style={[s.logo, { backgroundColor: colors.surface2 }]} />}
+                        <Text style={s.providerName} numberOfLines={1}>{p.name}</Text>
+                        <Text style={s.providerType}>{p.type === 'stream' ? 'Stream' : p.type === 'rent' ? 'Rent' : 'Buy'}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  {watch.data.link ? <Button kind="secondary" label="See all options" onPress={() => void Linking.openURL(watch.data!.link!)} /> : null}
+                </>
+              ) : (
+                <Text style={s.meta}>No streaming services found for this country yet.</Text>
+              )}
+              <Text style={s.hint}>{watch.data.attribution}</Text>
+            </View>
+          ) : null}
+
           {show.upcoming.length ? (
             <View style={s.card}>
               <Text style={s.cardLabel}>Coming up</Text>
@@ -198,6 +227,11 @@ const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.danger },
   airsOn: { fontFamily: fonts.heading, fontSize: 22, color: colors.text },
+  providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  provider: { width: 72, alignItems: 'center', gap: 4 },
+  logo: { width: 48, height: 48, borderRadius: 12 },
+  providerName: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.text, textAlign: 'center' },
+  providerType: { fontFamily: fonts.body, fontSize: 11, color: colors.muted },
   linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   linkText: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.primaryLight },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },

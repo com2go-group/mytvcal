@@ -15,6 +15,10 @@ const schema = z.object({
   /** Secret for the /admin pages. Unset = admin disabled. Use a long random value (32+ characters). */
   ADMIN_TOKEN: z.string().min(32, 'ADMIN_TOKEN must be at least 32 characters').optional().or(z.literal('').transform(() => undefined)),
 
+  /** Optional: TMDB API key or read-access token, enables "Where to watch" (data from JustWatch). Unset = feature hidden. */
+  TMDB_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  EXPO_PUSH_URL: z.url().default('https://exp.host/--/api/v2/push/send'),
+
   TVMAZE_BASE_URL: z.url().default('https://api.tvmaze.com'),
   EPGUIDES_MENU_URL: z.url().default('https://epguides.com/menu/current.shtml'),
   /** Identifies us politely to the sites we read. */
@@ -25,6 +29,7 @@ const schema = z.object({
   SCHEDULER_ENABLED: bool,
   CRON_SYNC_SHOW_LIST: z.string().default('0 2 * * *'),
   CRON_SYNC_EPISODES: z.string().default('30 2 * * *'),
+  CRON_SEND_PUSH: z.string().default('*/15 * * * *'),
   CRON_TIMEZONE: z.string().default('UTC'),
 });
 

@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Pool } from '../../db/pool.js';
+import type { Config } from '../../config.js';
+import { TmdbClient } from '../../lib/tmdb.js';
 import { authenticate } from '../auth.js';
 import { episodeDto, NOT_YET_AIRED, SHOW_COLUMNS, showDto, type EpisodeRow, type ShowRow } from '../dto.js';
 
@@ -23,7 +25,8 @@ const ORDER = {
   recent: 's.recent_at DESC NULLS LAST, s.weight DESC NULLS LAST, s.title',
 } as const;
 
-export function registerShowRoutes(app: FastifyInstance, pool: Pool): void {
+export function registerShowRoutes(app: FastifyInstance, pool: Pool, config?: Config): void {
+  const tmdb = config?.TMDB_API_KEY ? new TmdbClient(config.TMDB_API_KEY) : null;
   app.get('/v1/shows', async (req) => {
     const q = listQuery.parse(req.query);
     const { rows } = await pool.query<ShowRow & { total: string }>(
@@ -98,5 +101,42 @@ export function registerShowRoutes(app: FastifyInstance, pool: Pool): void {
       upcoming: upcoming.slice(1),
       following: follow ? { notify: follow.notify, leadMinutes: follow.lead_minutes, calendar: follow.calendar } : null,
     };
+  });
+
+  /**
+   * Where a show can be watched legally in a country (streaming, rent, buy). Data: TMDB, provided by JustWatch.
+   * Cached for a day; `enabled: false` when no TMDB key is configured so the app can hide the section.
+   */
+  app.get('/v1/shows/:id/watch', async (req, reply) => {
+    const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(req.params);
+    const { region } = z.object({ region: z.string().length(2).transform((r) => r.toUpperCase()).default('US') }).parse(req.query);
+    const attribution = 'Streaming data from JustWatch, via TMDB';
+    if (!tmdb) return { enabled: false, region, link: null, providers: [], attribution };
+
+    const show = (await pool.query<{ imdb_id: string | null }>(`SELECT imdb_id FROM shows WHERE id = $1`, [id])).rows[0];
+    if (!show) return reply.code(404).send({ error: 'not_found', message: 'Show not found' });
+    if (!show.imdb_id) return { enabled: true, region, link: null, providers: [], attribution };
+
+    const cached = (
+      await pool.query<{ data: unknown }>(
+        `SELECT data FROM watch_cache WHERE show_id = $1 AND region = $2 AND fetched_at > now() - interval '1 day'`,
+        [id, region],
+      )
+    ).rows[0];
+    let info = cached?.data as { link: string | null; providers: unknown[] } | undefined;
+    if (!info) {
+      try {
+        info = await tmdb.watch(show.imdb_id, region);
+      } catch (err) {
+        req.log.warn({ err }, 'tmdb lookup failed');
+        return { enabled: true, region, link: null, providers: [], attribution };
+      }
+      await pool.query(
+        `INSERT INTO watch_cache (show_id, region, data) VALUES ($1,$2,$3)
+         ON CONFLICT (show_id, region) DO UPDATE SET data = EXCLUDED.data, fetched_at = now()`,
+        [id, region, JSON.stringify(info)],
+      );
+    }
+    return { enabled: true, region, ...info, attribution };
   });
 }

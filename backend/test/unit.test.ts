@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildCalendar, escapeText, foldLine } from '../src/lib/ics.js';
 import { isValidTimeZone, localParts } from '../src/lib/time.js';
 import { parseMenu } from '../src/sources/epguides.js';
+import { parseRegion } from '../src/lib/tmdb.js';
+import { buildMessages } from '../src/jobs/sendPush.js';
 import { normalizeTitle, similarity } from '../src/sources/match.js';
 import { mapEpisode, mapShow, tvmazeEpisodeSchema, tvmazeShowSchema } from '../src/sources/tvmaze.js';
 
@@ -83,5 +85,38 @@ describe('tvmaze mapping', () => {
     const untimed = mapEpisode(tvmazeEpisodeSchema.parse({ ...base, airtime: '', airstamp: '2026-03-01T12:00:00+00:00' }));
     expect(untimed?.airsAt).toBeNull();
     expect(mapEpisode(tvmazeEpisodeSchema.parse({ ...base, airdate: null }))).toBeNull();
+  });
+});
+
+describe('watch providers', () => {
+  it('orders streaming first and removes duplicates', () => {
+    const r = parseRegion({
+      link: 'https://www.themoviedb.org/tv/1/watch?locale=GB',
+      buy: [{ provider_id: 2, provider_name: 'Apple TV', logo_path: '/a.jpg' }],
+      flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg' }, { provider_id: 2, provider_name: 'Apple TV' }],
+    });
+    expect(r.providers.map((p) => [p.name, p.type])).toEqual([['Netflix', 'stream'], ['Apple TV', 'stream']]);
+    expect(r.providers[0]!.logoUrl).toBe('https://image.tmdb.org/t/p/w92/n.jpg');
+    expect(r.link).toContain('themoviedb.org');
+  });
+  it('is empty for a country without data', () => {
+    expect(parseRegion(undefined)).toEqual({ link: null, providers: [] });
+  });
+});
+
+describe('push messages', () => {
+  const base = { device_id: 'd1', push_token: 'T', timezone: 'Asia/Tokyo', show_id: 5, show_title: 'Show', season: 1, number: 2, new_airdate: '2026-12-25', new_airs_at: new Date('2026-12-25T01:00:00Z') };
+  it('uses the newest change per device and episode, in the device time zone', () => {
+    const m = buildMessages([
+      { ...base, change_id: '1', episode_id: 9, new_airs_at: new Date('2026-12-20T01:00:00Z') },
+      { ...base, change_id: '2', episode_id: 9 },
+    ]);
+    expect(m).toHaveLength(1);
+    expect(m[0]!.title).toBe('Show · S01E02');
+    expect(m[0]!.body).toBe('Air time changed: now Fri 25 Dec at 10:00'); // 01:00 UTC = 10:00 in Tokyo
+  });
+  it('words date-only changes without a time', () => {
+    const m = buildMessages([{ ...base, change_id: '3', episode_id: 10, new_airs_at: null }]);
+    expect(m[0]!.body).toBe('Air time changed: now Fri 25 Dec');
   });
 });

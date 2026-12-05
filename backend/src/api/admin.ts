@@ -44,16 +44,23 @@ export function registerAdminRoutes(app: FastifyInstance, pool: Pool, config: Co
     });
 
     admin.get('/admin/api/shows', async (req) => {
-      const { q } = z.object({ q: z.string().trim().max(100).default('') }).parse(req.query);
-      const { rows } = await pool.query(
+      const q = z
+        .object({
+          q: z.string().trim().max(100).default(''),
+          limit: z.coerce.number().int().min(1).max(100).default(20),
+          offset: z.coerce.number().int().min(0).max(100_000).default(0),
+        })
+        .parse(req.query);
+      const { rows } = await pool.query<{ total: string }>(
         `SELECT s.id, s.title, s.network, s.premiered::text AS premiered,
-                (SELECT count(*) FROM show_links l WHERE l.show_id = s.id)::int AS links
+                (SELECT count(*) FROM show_links l WHERE l.show_id = s.id)::int AS links,
+                count(*) OVER() AS total
            FROM shows s
           WHERE s.tracked AND ($1 = '' OR strpos(lower(s.title), lower($1)) > 0)
-          ORDER BY s.weight DESC NULLS LAST, s.title LIMIT 30`,
-        [q],
+          ORDER BY s.weight DESC NULLS LAST, s.title LIMIT $2 OFFSET $3`,
+        [q.q, q.limit, q.offset],
       );
-      return { items: rows };
+      return { total: rows[0] ? Number(rows[0].total) : 0, limit: q.limit, offset: q.offset, items: rows.map(({ total: _t, ...r }) => r) };
     });
 
     admin.get('/admin/api/shows/:id/links', async (req) => {

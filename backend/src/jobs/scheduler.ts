@@ -15,6 +15,7 @@ export async function startScheduler(pool: Pool, config: Config): Promise<PgBoss
   const crons: Record<JobName, string> = {
     'sync-show-list': config.CRON_SYNC_SHOW_LIST,
     'sync-episodes': config.CRON_SYNC_EPISODES,
+    'send-push': config.CRON_SEND_PUSH,
   };
 
   for (const name of JOB_NAMES) {

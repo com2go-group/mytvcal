@@ -3,11 +3,12 @@ import { recordJob } from '../db/repo.js';
 import type { Pool } from '../db/pool.js';
 import { fetchMenuHtml, parseMenu } from '../sources/epguides.js';
 import { TvMazeClient } from '../sources/tvmaze.js';
+import { sendPush, type SendPushStats } from './sendPush.js';
 import { syncEpisodes, type SyncEpisodesStats } from './syncEpisodes.js';
 import { syncShowList, type SyncShowListStats } from './syncShowList.js';
 
-export type JobName = 'sync-show-list' | 'sync-episodes';
-export const JOB_NAMES: JobName[] = ['sync-show-list', 'sync-episodes'];
+export type JobName = 'sync-show-list' | 'sync-episodes' | 'send-push';
+export const JOB_NAMES: JobName[] = ['sync-show-list', 'sync-episodes', 'send-push'];
 
 /** Runs one job against the real sources and records the outcome in job_runs. */
 export async function runJob(
@@ -15,7 +16,7 @@ export async function runJob(
   pool: Pool,
   config: Config,
   opts: { limit?: number; force?: boolean; log?: (m: string) => void } = {},
-): Promise<SyncShowListStats | SyncEpisodesStats> {
+): Promise<SyncShowListStats | SyncEpisodesStats | SendPushStats> {
   const log = opts.log ?? ((m: string) => console.log(`[${name}] ${m}`));
   const tvmaze = new TvMazeClient({ baseUrl: config.TVMAZE_BASE_URL, userAgent: config.USER_AGENT });
   return recordJob(pool, name, async () => {
@@ -30,6 +31,7 @@ export async function runJob(
           parseMenu(await fetchMenuHtml(config.EPGUIDES_MENU_URL, config.USER_AGENT), config.EPGUIDES_MENU_URL),
       });
     }
+    if (name === 'send-push') return sendPush({ pool, url: config.EXPO_PUSH_URL, log });
     return syncEpisodes({ pool, tvmaze, log, limit: opts.limit, force: opts.force });
   });
 }
