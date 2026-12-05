@@ -37,7 +37,7 @@ export function countdown(e: Pick<Episode, 'airsAt' | 'airdate' | 'timeKnown' | 
   const ms = target - now.getTime();
   if (!e.timeKnown) {
     const days = Math.round((startOfDay(new Date(target)) - startOfDay(now)) / DAY);
-    return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `in ${days} days`;
+    return days < 0 ? 'Aired' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `in ${days} days`;
   }
   if (ms <= 0) return 'Airing now';
   const mins = Math.round(ms / 60_000);
