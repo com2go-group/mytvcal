@@ -18,6 +18,7 @@ input{width:100%;box-sizing:border-box}button{background:#6C5CE7;cursor:pointer}
 <div id="app" class="hide">
 <div class="row"><input id="q" placeholder="Search a show"><button id="out" class="s">Sign out</button></div>
 <div id="results"></div>
+<div class="row" id="pager"><button id="prev" class="s">‹ Previous</button><span id="range" class="muted" style="flex:1;text-align:center"></span><button id="next" class="s">Next ›</button></div>
 <div id="editor" class="hide"><h2 id="title"></h2><div id="links"></div>
 <h2>Add a link</h2>
 <p class="muted">Use official websites or licensed streaming pages only.</p>
@@ -32,6 +33,8 @@ export const ADMIN_JS = `
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem('adm') || '';
 let show = null;
+let offset = 0;
+const PAGE = 20;
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 async function api(path, opt = {}) {
   const r = await fetch('/admin/api' + path, { ...opt, headers: { authorization: 'Bearer ' + token, ...(opt.body ? { 'content-type': 'application/json' } : {}) } });
@@ -41,7 +44,10 @@ async function api(path, opt = {}) {
 }
 function signOut() { token = ''; sessionStorage.removeItem('adm'); $('app').classList.add('hide'); $('login').classList.remove('hide'); }
 async function search() {
-  const { items } = await api('/shows?q=' + encodeURIComponent($('q').value));
+  const { items, total } = await api('/shows?limit=' + PAGE + '&offset=' + offset + '&q=' + encodeURIComponent($('q').value));
+  if (!items.length && offset > 0) { offset = Math.max(0, offset - PAGE); return search(); }
+  $('range').textContent = total ? (offset + 1) + '–' + (offset + items.length) + ' of ' + total : 'No shows found';
+  $('prev').disabled = offset === 0; $('next').disabled = offset + items.length >= total;
   const box = $('results'); box.replaceChildren();
   for (const s of items) {
     const b = el('button', { className: 's', textContent: 'Edit links' }); b.onclick = () => open(s);
@@ -64,7 +70,9 @@ $('go').onclick = async () => {
   catch (e) { $('err').textContent = e.message; }
 };
 $('out').onclick = signOut;
-let t; $('q').oninput = () => { clearTimeout(t); t = setTimeout(search, 300); };
+let t; $('q').oninput = () => { clearTimeout(t); offset = 0; t = setTimeout(search, 300); };
+$('prev').onclick = () => { offset = Math.max(0, offset - PAGE); search(); };
+$('next').onclick = () => { offset += PAGE; search(); };
 $('add').onclick = async () => {
   try {
     await api('/shows/' + show.id + '/links', { method: 'POST', body: JSON.stringify({ kind: $('kind').value, label: $('label').value, url: $('url').value }) });

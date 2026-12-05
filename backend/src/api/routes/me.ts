@@ -55,6 +55,12 @@ export function registerMeRoutes(app: FastifyInstance, pool: Pool, config: Confi
       return { ok: true };
     });
 
+    /** Deletes this install's data for good: the device, its follows and its calendar feed. */
+    me.delete('/v1/me', async (req, reply) => {
+      await pool.query(`DELETE FROM devices WHERE id = $1`, [req.device!.id]);
+      return reply.code(204).send();
+    });
+
     me.get('/v1/me/follows', async (req) => {
       const tz = req.device!.timezone;
       const { rows } = await pool.query<

@@ -48,7 +48,17 @@ export async function buildApp(opts: { pool: Pool; config: Config; logger?: bool
     }
   });
 
-  registerShowRoutes(app, pool);
+  // Monitoring: 503 when the nightly episode sync has not succeeded for a day and a half (point an uptime check here).
+  app.get('/health/jobs', async (_req, reply) => {
+    const { rows } = await pool.query<{ age_hours: number | null }>(
+      `SELECT extract(epoch FROM now() - max(finished_at)) / 3600 AS age_hours FROM job_runs WHERE job = 'sync-episodes' AND ok`,
+    );
+    const age = rows[0]?.age_hours ?? null;
+    const ok = age !== null && age < 36;
+    return reply.code(ok ? 200 : 503).send({ ok, lastSuccessfulSyncHoursAgo: age === null ? null : Math.round(age * 10) / 10 });
+  });
+
+  registerShowRoutes(app, pool, config);
   registerMeRoutes(app, pool, config);
   registerCalendarRoutes(app, pool);
   registerAdminRoutes(app, pool, config);

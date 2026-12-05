@@ -5,6 +5,7 @@ import { loadConfig } from '../src/config.js';
 import { migrate } from '../src/db/migrate.js';
 import { createPool, type Pool } from '../src/db/pool.js';
 import { replaceEpisodes, upsertShow } from '../src/db/repo.js';
+import { sendPush } from '../src/jobs/sendPush.js';
 import type { EpisodeInput, ShowInput } from '../src/sources/tvmaze.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -138,5 +139,87 @@ describe.skipIf(!url)('API', () => {
 
     expect((await app.inject({ method: 'DELETE', url: `/admin/api/links/${ok.json().id}`, headers: h })).statusCode).toBe(204);
     expect((await app.inject(`/v1/shows/${showA}`)).json().links).toEqual([]);
+  });
+
+  it('admin paging', async () => {
+    const h = { authorization: `Bearer ${ADMIN}` };
+    const p1 = (await app.inject({ url: '/admin/api/shows?limit=1&offset=0', headers: h })).json();
+    expect(p1.total).toBe(2);
+    expect(p1.items).toHaveLength(1);
+    const p2 = (await app.inject({ url: '/admin/api/shows?limit=1&offset=1', headers: h })).json();
+    expect(p2.items[0].title).not.toBe(p1.items[0].title);
+    expect((await app.inject({ url: '/admin/api/shows?limit=1000', headers: h })).statusCode).toBe(400);
+  });
+
+  it('where to watch is hidden without a TMDB key', async () => {
+    const r = (await app.inject(`/v1/shows/${showA}/watch?region=gb`)).json();
+    expect(r).toMatchObject({ enabled: false, region: 'GB', providers: [] });
+    expect((await app.inject(`/v1/shows/${showA}/watch?region=GBR`)).statusCode).toBe(400);
+  });
+
+  it('job health reflects the last successful episode sync', async () => {
+    await pool.query(`DELETE FROM job_runs`);
+    expect((await app.inject('/health/jobs')).statusCode).toBe(503);
+    await pool.query(`INSERT INTO job_runs (job, finished_at, ok) VALUES ('sync-episodes', now() - interval '3 hours', true)`);
+    const ok = await app.inject('/health/jobs');
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().ok).toBe(true);
+    await pool.query(`UPDATE job_runs SET finished_at = now() - interval '40 hours'`);
+    expect((await app.inject('/health/jobs')).statusCode).toBe(503);
+  });
+
+  it('sends one push per follower when an upcoming episode moves, then stops', async () => {
+    const reg = await app.inject({ method: 'POST', url: '/v1/devices', payload: { timezone: 'Europe/Paris' } });
+    const a = { authorization: `Bearer ${reg.json().token}` };
+    await app.inject({ method: 'PUT', url: `/v1/me/follows/${showA}`, headers: a, payload: { notify: 'before' } });
+    await app.inject({ method: 'PATCH', url: '/v1/me', headers: a, payload: { pushToken: 'ExponentPushToken[abc]' } });
+    // a second device that turned reminders off must not be pushed
+    const reg2 = await app.inject({ method: 'POST', url: '/v1/devices', payload: { timezone: 'UTC' } });
+    const b = { authorization: `Bearer ${reg2.json().token}` };
+    await app.inject({ method: 'PUT', url: `/v1/me/follows/${showA}`, headers: b, payload: { notify: 'off' } });
+    await app.inject({ method: 'PATCH', url: '/v1/me', headers: b, payload: { pushToken: 'ExponentPushToken[off]' } });
+
+    await replaceEpisodes(pool, showA, [ep(10, 1, day(-1)), ep(11, 2, day(6)), ep(12, 3, null, { airdate: day(9).toISOString().slice(0, 10) })]);
+
+    const sent: unknown[] = [];
+    const fake = (async (_u: unknown, init: { body: string }) => {
+      const batch = JSON.parse(init.body) as { to: string }[];
+      sent.push(...batch);
+      return new Response(JSON.stringify({ data: batch.map(() => ({ status: 'ok' })) }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const stats = await sendPush({ pool, url: 'https://push.test', fetchFn: fake });
+    expect(stats.messages).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: 'ExponentPushToken[abc]', title: 'Alpha Drama · S01E02' });
+    expect((sent[0] as { body: string }).body).toMatch(/^Air time changed: now /);
+
+    const again = await sendPush({ pool, url: 'https://push.test', fetchFn: fake });
+    expect(again.changes).toBe(0);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('removes a dead push token when Expo reports it', async () => {
+    const reg = await app.inject({ method: 'POST', url: '/v1/devices', payload: { timezone: 'UTC' } });
+    const a = { authorization: `Bearer ${reg.json().token}` };
+    await app.inject({ method: 'PUT', url: `/v1/me/follows/${showA}`, headers: a, payload: { notify: 'both' } });
+    await app.inject({ method: 'PATCH', url: '/v1/me', headers: a, payload: { pushToken: 'ExponentPushToken[dead]' } });
+    await replaceEpisodes(pool, showA, [ep(10, 1, day(-1)), ep(11, 2, day(7)), ep(12, 3, null, { airdate: day(9).toISOString().slice(0, 10) })]);
+    const fake = (async (_u: unknown, init: { body: string }) =>
+      new Response(JSON.stringify({ data: (JSON.parse(init.body) as unknown[]).map(() => ({ status: 'error', details: { error: 'DeviceNotRegistered' } })) }), { status: 200 })) as unknown as typeof fetch;
+    const stats = await sendPush({ pool, url: 'https://push.test', fetchFn: fake });
+    expect(stats.invalidTokens).toBeGreaterThanOrEqual(1);
+    const row = await pool.query(`SELECT push_token FROM devices WHERE id = $1`, [reg.json().deviceId]);
+    expect(row.rows[0].push_token).toBeNull();
+  });
+
+  it('deletes all data of a device', async () => {
+    const reg = await app.inject({ method: 'POST', url: '/v1/devices', payload: { timezone: 'UTC' } });
+    const a = { authorization: `Bearer ${reg.json().token}` };
+    await app.inject({ method: 'PUT', url: `/v1/me/follows/${showA}`, headers: a, payload: {} });
+    expect((await app.inject({ method: 'DELETE', url: '/v1/me', headers: a })).statusCode).toBe(204);
+    expect((await app.inject({ url: '/v1/me', headers: a })).statusCode).toBe(401);
+    const left = await pool.query(`SELECT count(*)::int AS n FROM follows WHERE device_id = $1`, [reg.json().deviceId]);
+    expect(left.rows[0].n).toBe(0);
   });
 });
