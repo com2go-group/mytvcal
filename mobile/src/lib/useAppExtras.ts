@@ -3,11 +3,13 @@ import { AppState } from 'react-native';
 import { useFollows } from '../api/hooks';
 import { registerPushToken } from './push';
 import { maybeAskForRating, recordOpen } from './rate';
+import { useWidget } from './useWidget';
 
 /** Things to do whenever the app comes to the front: tell the server our push token, and (rarely) ask for a rating. */
 export function useAppExtras(): void {
   const { data } = useFollows();
   const followCount = data?.items.length ?? 0;
+  useWidget();
 
   useEffect(() => {
     void registerPushToken();

@@ -1,9 +1,36 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
-  "build": {
-    "development": { "developmentClient": true, "distribution": "internal", "ios": { "simulator": false } },
-    "preview": { "distribution": "internal" },
-    "production": { "autoIncrement": true, "env": { "EXPO_PUBLIC_ADMOB_BANNER_IOS": "ca-app-pub-2510302702058368/8551391829", "EXPO_PUBLIC_ADMOB_BANNER_ANDROID": "ca-app-pub-2510302702058368/2529568093" } }
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
   },
-  "submit": { "production": {} }
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "simulator": false
+      }
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_ADMOB_BANNER_IOS": "ca-app-pub-2510302702058368/8551391829",
+        "EXPO_PUBLIC_ADMOB_BANNER_ANDROID": "ca-app-pub-2510302702058368/2529568093"
+      }
+    },
+    "widgets": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_ADMOB_BANNER_IOS": "ca-app-pub-2510302702058368/8551391829",
+        "EXPO_PUBLIC_ADMOB_BANNER_ANDROID": "ca-app-pub-2510302702058368/2529568093",
+        "ENABLE_WIDGETS": "1"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
 }
