@@ -32,7 +32,7 @@ export default function Discover() {
   };
 
   const header = (
-    <View style={{ gap: 12, paddingBottom: 8 }}>
+    <View style={{ gap: 12, paddingBottom: 8, paddingHorizontal: 20 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <TextInput
           value={text}
@@ -67,6 +67,7 @@ export default function Discover() {
     <SafeAreaView style={s.screen} edges={['top']}>
       <Header title="Discover" />
       <OfflineNotice show={shows.isError && !!shows.data} />
+      {header}
       {shows.isLoading ? (
         <Loading />
       ) : shows.isError && !shows.data ? (
@@ -75,7 +76,6 @@ export default function Discover() {
         <FlatList
           data={items}
           keyExtractor={(x) => String(x.id)}
-          ListHeaderComponent={header}
           ListEmptyComponent={<Message title="No shows match" body="Try removing a filter or searching for something else." />}
           renderItem={({ item }) => <ShowCard show={item} />}
           onEndReached={() => shows.hasNextPage && !shows.isFetchingNextPage && void shows.fetchNextPage()}
