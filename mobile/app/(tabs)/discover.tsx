@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCountries, useGenres, useShows } from '../../src/api/hooks';
 import type { ShowFilters } from '../../src/api/types';
+import { OfflineNotice } from '../../src/components/OfflineNotice';
 import { AdBanner } from '../../src/components/AdBanner';
 import { ShowCard } from '../../src/components/ShowCard';
 import { Button, Chip, Header, Loading, Message } from '../../src/components/ui';
@@ -65,9 +66,10 @@ export default function Discover() {
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
       <Header title="Discover" />
+      <OfflineNotice show={shows.isError && !!shows.data} />
       {shows.isLoading ? (
         <Loading />
-      ) : shows.isError ? (
+      ) : shows.isError && !shows.data ? (
         <Message title="Can't reach myTVcal" action={<Button label="Try again" onPress={() => void shows.refetch()} />} />
       ) : (
         <FlatList

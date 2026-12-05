@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors, fonts } from '../../src/theme';
 
 type IconProps = { color: unknown };
@@ -22,6 +22,20 @@ const SearchIcon = ({ color }: IconProps) => (
   </Svg>
 );
 
+const SunIcon = ({ color }: IconProps) => (
+  <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Circle cx={12} cy={12} r={4} stroke={color as string} {...stroke} />
+    <Path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke={color as string} {...stroke} />
+  </Svg>
+);
+const GearIcon = ({ color }: IconProps) => (
+  <Svg width={24} height={24} viewBox="0 0 24 24">
+    <Path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke={color as string} {...stroke} />
+    <Circle cx={16} cy={7} r={2.2} stroke={color as string} {...stroke} />
+    <Circle cx={8} cy={17} r={2.2} stroke={color as string} {...stroke} />
+  </Svg>
+);
+
 export default function TabsLayout() {
   return (
     <Tabs
@@ -34,9 +48,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
+      <Tabs.Screen name="today" options={{ title: 'Today', tabBarIcon: SunIcon }} />
       <Tabs.Screen name="index" options={{ title: 'Upcoming', tabBarIcon: CalendarIcon }} />
       <Tabs.Screen name="shows" options={{ title: 'My shows', tabBarIcon: StarIcon }} />
       <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: SearchIcon }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: GearIcon }} />
     </Tabs>
   );
 }

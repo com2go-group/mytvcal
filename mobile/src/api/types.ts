@@ -68,3 +68,18 @@ export interface ShowFilters {
   countries: string[];
   sort: 'popular' | 'recent';
 }
+
+export interface WatchProvider {
+  id: number;
+  name: string;
+  logoUrl: string | null;
+  type: 'stream' | 'rent' | 'buy';
+}
+
+export interface WatchInfo {
+  enabled: boolean;
+  region: string;
+  link: string | null;
+  providers: WatchProvider[];
+  attribution: string;
+}

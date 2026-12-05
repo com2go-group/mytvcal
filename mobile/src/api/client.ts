@@ -82,6 +82,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await raw(path, { ...init, token: c.token })) as T;
 }
 
+/** Deletes this install's data on the server, then forgets the credentials so the app starts fresh. */
+export async function deleteMyData(): Promise<void> {
+  await api('/v1/me', { method: 'DELETE' });
+  cached = null;
+  try {
+    if (Platform.OS === 'web') globalThis.localStorage?.removeItem(KEY);
+    else await SecureStore.deleteItemAsync(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Keeps the server's idea of our time zone current (travel, daylight saving). */
 export async function syncTimeZone(): Promise<void> {
   await api('/v1/me', { method: 'PATCH', body: JSON.stringify({ timezone: deviceTimeZone() }) }).catch(() => undefined);
