@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745996702009",
+    "project_id": "mytvcal",
+    "storage_bucket": "mytvcal.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745996702009:android:f9b5a692150204110e18e8",
+        "android_client_info": {
+          "package_name": "app.mytvcal.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOp7-I6aps7nd4N4-OwVGAxUnaNidQ-oY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
