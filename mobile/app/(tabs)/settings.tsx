@@ -111,9 +111,18 @@ export default function Settings() {
           <LinkRow label="Privacy policy" onPress={() => void Linking.openURL(`${SITE}/privacy.html`)} />
           <LinkRow label="Terms of use" onPress={() => void Linking.openURL(`${SITE}/terms.html`)} />
           <LinkRow label="Website" onPress={() => void Linking.openURL(SITE)} />
-          {Platform.OS === 'ios' ? (
-            <LinkRow label="Rate myTVcal" onPress={() => void Linking.openURL('itms-apps://itunes.apple.com/app/id6842915428?action=write-review')} />
-          ) : null}
+          {Platform.OS === 'web' ? null : (
+            <LinkRow
+              label="Rate myTVcal"
+              onPress={() =>
+                void Linking.openURL(
+                  Platform.OS === 'ios'
+                    ? 'itms-apps://itunes.apple.com/app/id6842915428?action=write-review'
+                    : 'https://play.google.com/store/apps/details?id=app.mytvcal.mobile',
+                )
+              }
+            />
+          )}
         </View>
 
         <View style={s.card}>
