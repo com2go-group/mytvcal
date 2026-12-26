@@ -28,6 +28,9 @@ const schema = z.object({
 
   SCHEDULER_ENABLED: bool,
   CRON_SYNC_SHOW_LIST: z.string().default('0 2 * * *'),
+  CRON_SYNC_CATALOG: z.string().default('0 1 * * 0'),
+  /** Catalog shows with a TVmaze popularity weight below this are skipped (0 = list everything watchable). */
+  CATALOG_MIN_WEIGHT: z.coerce.number().int().nonnegative().default(0),
   CRON_SYNC_EPISODES: z.string().default('30 2 * * *'),
   CRON_SEND_PUSH: z.string().default('*/15 * * * *'),
   CRON_TIMEZONE: z.string().default('UTC'),

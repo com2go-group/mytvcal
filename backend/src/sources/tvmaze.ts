@@ -198,6 +198,19 @@ export class TvMazeClient {
     return json === null ? null : tvmazeShowSchema.parse(json);
   }
 
+  /** One page (250 shows, by id) of TVmaze's full show index. Returns null once past the last page. */
+  async getShowPage(page: number): Promise<TvMazeShow[] | null> {
+    const json = await this.getJson(`/shows?page=${page}`);
+    if (json === null) return null;
+    return z
+      .array(z.unknown())
+      .parse(json)
+      .flatMap((raw) => {
+        const parsed = tvmazeShowSchema.safeParse(raw);
+        return parsed.success ? [parsed.data] : [];
+      });
+  }
+
   async getEpisodes(showId: number): Promise<TvMazeEpisode[]> {
     const json = await this.getJson(`/shows/${showId}/episodes`);
     return json === null ? [] : z.array(tvmazeEpisodeSchema).parse(json);

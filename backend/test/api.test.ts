@@ -6,6 +6,8 @@ import { migrate } from '../src/db/migrate.js';
 import { createPool, type Pool } from '../src/db/pool.js';
 import { replaceEpisodes, upsertShow } from '../src/db/repo.js';
 import { sendPush } from '../src/jobs/sendPush.js';
+import { syncCatalog } from '../src/jobs/syncCatalog.js';
+import type { TvMazeShow } from '../src/sources/tvmaze.js';
 import type { EpisodeInput, ShowInput } from '../src/sources/tvmaze.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -45,6 +47,23 @@ describe.skipIf(!url)('API', () => {
 
   it('health', async () => {
     expect((await app.inject('/health')).json()).toEqual({ ok: true });
+  });
+
+  it('catalog sync lists ended shows without tracking them, and skips shows with nothing to watch', async () => {
+    const raw = (id: number, name: string, status: string, premiered: string | null, weight = 40): TvMazeShow => ({
+      id, name, status, premiered, weight, genres: [], updated: 1,
+    });
+    const pages = [[raw(901, 'Old Classic', 'Ended', '2008-01-20'), raw(902, 'On Air Now', 'Running', '2024-05-01')], [raw(903, 'Not Made Yet', 'In Development', null)]];
+    const stats = await syncCatalog({ pool, tvmaze: { getShowPage: async (p) => pages[p] ?? null } });
+    expect(stats).toMatchObject({ pages: 2, seen: 3, listed: 2, skipped: 1, tracked: 1 });
+    const { rows } = await pool.query(`SELECT title, listed, tracked FROM shows WHERE tvmaze_id BETWEEN 901 AND 903 ORDER BY tvmaze_id`);
+    expect(rows).toEqual([
+      { title: 'Old Classic', listed: true, tracked: false },
+      { title: 'On Air Now', listed: true, tracked: true },
+    ]);
+    expect((await app.inject('/v1/shows?q=old classic')).json().total).toBe(1);
+    expect((await app.inject('/v1/shows?q=not made yet')).json().total).toBe(0);
+    await pool.query(`DELETE FROM shows WHERE tvmaze_id BETWEEN 901 AND 903`);
   });
 
   it('lists with filters and hides untracked shows', async () => {

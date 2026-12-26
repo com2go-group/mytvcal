@@ -56,7 +56,7 @@ export function registerAdminRoutes(app: FastifyInstance, pool: Pool, config: Co
                 (SELECT count(*) FROM show_links l WHERE l.show_id = s.id)::int AS links,
                 count(*) OVER() AS total
            FROM shows s
-          WHERE s.tracked AND ($1 = '' OR strpos(lower(s.title), lower($1)) > 0)
+          WHERE s.listed AND ($1 = '' OR strpos(lower(s.title), lower($1)) > 0)
           ORDER BY s.weight DESC NULLS LAST, s.title LIMIT $2 OFFSET $3`,
         [q.q, q.limit, q.offset],
       );

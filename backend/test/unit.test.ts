@@ -4,6 +4,7 @@ import { isValidTimeZone, localParts } from '../src/lib/time.js';
 import { parseMenu } from '../src/sources/epguides.js';
 import { parseRegion } from '../src/lib/tmdb.js';
 import { buildMessages } from '../src/jobs/sendPush.js';
+import { isWatchable } from '../src/jobs/syncCatalog.js';
 import { normalizeTitle, similarity } from '../src/sources/match.js';
 import { mapEpisode, mapShow, tvmazeEpisodeSchema, tvmazeShowSchema } from '../src/sources/tvmaze.js';
 
@@ -118,5 +119,15 @@ describe('push messages', () => {
   it('words date-only changes without a time', () => {
     const m = buildMessages([{ ...base, change_id: '3', episode_id: 10, new_airs_at: null }]);
     expect(m[0]!.body).toBe('Air time changed: now Fri 25 Dec');
+  });
+});
+
+describe('catalog filter', () => {
+  it('lists shows that can be watched, ended or not', () => {
+    expect(isWatchable({ status: 'Ended', premiered: '2008-01-20' })).toBe(true);
+    expect(isWatchable({ status: 'Running', premiered: null })).toBe(true);
+    expect(isWatchable({ status: 'To Be Determined', premiered: '2019-03-01' })).toBe(true);
+    expect(isWatchable({ status: 'In Development', premiered: null })).toBe(false);
+    expect(isWatchable({ status: 'Ended', premiered: null })).toBe(false);
   });
 });
