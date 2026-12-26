@@ -32,7 +32,7 @@ export function registerShowRoutes(app: FastifyInstance, pool: Pool, config?: Co
     const { rows } = await pool.query<ShowRow & { total: string }>(
       `SELECT ${SHOW_COLUMNS}, count(*) OVER() AS total
          FROM shows s
-        WHERE s.tracked
+        WHERE s.listed
           AND ($1::text IS NULL OR strpos(lower(s.title), lower($1)) > 0)
           AND ($2::text[] IS NULL OR EXISTS (SELECT 1 FROM unnest(s.genres) g WHERE lower(g) = ANY($2)))
           AND ($3::text[] IS NULL OR lower(s.country_code) = ANY($3))
@@ -45,7 +45,7 @@ export function registerShowRoutes(app: FastifyInstance, pool: Pool, config?: Co
 
   app.get('/v1/genres', async () => {
     const { rows } = await pool.query<{ name: string; count: string }>(
-      `SELECT g AS name, count(*) AS count FROM shows s, unnest(s.genres) g WHERE s.tracked GROUP BY g ORDER BY count(*) DESC, g`,
+      `SELECT g AS name, count(*) AS count FROM shows s, unnest(s.genres) g WHERE s.listed GROUP BY g ORDER BY count(*) DESC, g`,
     );
     return { items: rows.map((r) => ({ name: r.name, count: Number(r.count) })) };
   });
@@ -53,7 +53,7 @@ export function registerShowRoutes(app: FastifyInstance, pool: Pool, config?: Co
   app.get('/v1/countries', async () => {
     const { rows } = await pool.query<{ code: string; name: string | null; count: string }>(
       `SELECT country_code AS code, max(country_name) AS name, count(*) AS count
-         FROM shows WHERE tracked AND country_code IS NOT NULL GROUP BY country_code ORDER BY count(*) DESC, country_code`,
+         FROM shows WHERE listed AND country_code IS NOT NULL GROUP BY country_code ORDER BY count(*) DESC, country_code`,
     );
     return { items: rows.map((r) => ({ code: r.code, name: r.name, count: Number(r.count) })) };
   });

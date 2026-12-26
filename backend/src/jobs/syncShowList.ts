@@ -94,6 +94,7 @@ export async function syncShowList(deps: SyncShowListDeps): Promise<SyncShowList
   const untracked = await pool.query(
     `UPDATE shows SET tracked = false
       WHERE tracked
+        AND status IS DISTINCT FROM 'Running' -- the catalog job tracks every running show
         AND NOT EXISTS (SELECT 1 FROM follows f WHERE f.show_id = shows.id)
         AND tvmaze_id NOT IN (SELECT tvmaze_id FROM epguides_entries
                                WHERE on_current AND tvmaze_id IS NOT NULL)`,

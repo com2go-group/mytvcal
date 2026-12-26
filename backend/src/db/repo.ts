@@ -2,11 +2,11 @@ import type { PoolClient } from 'pg';
 import type { EpisodeInput, ShowInput } from '../sources/tvmaze.js';
 import { withTx, type Pool, type Queryable } from './pool.js';
 
-export async function upsertShow(db: Queryable, s: ShowInput, opts: { tracked: boolean }): Promise<number> {
+export async function upsertShow(db: Queryable, s: ShowInput, opts: { tracked: boolean; listed?: boolean }): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO shows (tvmaze_id, title, status, genres, country_code, country_name, timezone, network, language,
-                        premiered, rating, weight, imdb_id, image_url, summary, tracked, tvmaze_updated, last_synced_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17, now())
+                        premiered, rating, weight, imdb_id, image_url, summary, tracked, tvmaze_updated, last_synced_at, listed)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17, now(), $18)
      ON CONFLICT (tvmaze_id) DO UPDATE SET
        title = EXCLUDED.title, status = EXCLUDED.status, genres = EXCLUDED.genres,
        country_code = EXCLUDED.country_code, country_name = EXCLUDED.country_name, timezone = EXCLUDED.timezone,
@@ -14,11 +14,13 @@ export async function upsertShow(db: Queryable, s: ShowInput, opts: { tracked: b
        rating = EXCLUDED.rating, weight = EXCLUDED.weight, imdb_id = EXCLUDED.imdb_id,
        image_url = EXCLUDED.image_url, summary = EXCLUDED.summary,
        tracked = shows.tracked OR EXCLUDED.tracked,
+       listed = shows.listed OR EXCLUDED.listed,
        tvmaze_updated = EXCLUDED.tvmaze_updated, last_synced_at = now(), updated_at = now()
      RETURNING id`,
     [
       s.tvmazeId, s.title, s.status, s.genres, s.countryCode, s.countryName, s.timezone, s.network, s.language,
       s.premiered, s.rating, s.weight, s.imdbId, s.imageUrl, s.summary, opts.tracked, s.tvmazeUpdated,
+      opts.tracked || (opts.listed ?? false),
     ],
   );
   return rows[0]!.id;
